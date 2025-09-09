@@ -15,7 +15,7 @@ namespace HourlyScheduler
         private readonly ILogger? _logger;
         private readonly SemaphoreSlim _executionGate = new(1, 1);
         private CancellationToken _cancellationToken;
-        private TimeSpan period = TimeSpan.FromMinutes(0.5); //TimeSpan.FromHours(1)
+        private readonly TimeSpan period = TimeSpan.FromHours(1); //TimeSpan.FromMinutes(0.5); //
         public RobustAsyncHourlyScheduler(Func<Task> asyncAction, ILogger? logger = null)
         {
             _asyncAction = asyncAction;
@@ -29,7 +29,7 @@ namespace HourlyScheduler
             {
                 // Выполняем сразу при запуске
                 await _asyncAction();
-                _logger?.LogInformation("Начальное выполнение задачи завершено");
+                //_logger?.LogInformation("Начальное выполнение задачи завершено");
             }
             catch (Exception ex)
             {
@@ -39,10 +39,8 @@ namespace HourlyScheduler
             // Вычисляем время до следующего часа
             var now = DateTime.Now;
             var nextHour = now.Date.AddHours(now.Hour + 1);
-            var delay = TimeSpan.FromMinutes(1);  //nextHour - now;
-
-            _logger?.LogInformation($"Следующее выполнение через {delay.TotalMinutes:F0} минут");
-
+            var delay = nextHour - now;  //TimeSpan.FromMinutes(1);
+            //_logger?.LogInformation($"Следующее выполнение через {delay.TotalMinutes:F0} минут");
             _timer = new Timer(ExecuteTask, null, delay, period);
 
             try
@@ -67,26 +65,26 @@ namespace HourlyScheduler
         {
             if (_cancellationToken.IsCancellationRequested)
             {
-                _logger?.LogInformation("Отмена запрошена — запуск задачи пропущен");
+                //_logger?.LogInformation("Отмена запрошена — запуск задачи пропущен");
                 return;
             }
 
             // Не допускаем повторный запуск, если предыдущий ещё выполняется
             if (!_executionGate.Wait(0))
             {
-                _logger?.LogWarning("Предыдущее выполнение ещё не завершено — пропуск текущего запуска");
+                //_logger?.LogWarning("Предыдущее выполнение ещё не завершено — пропуск текущего запуска");
                 return;
             }
 
             try
             {
-                _logger?.LogInformation($"Начало выполнения задачи в {DateTime.Now:HH:mm:ss}");
+                //_logger?.LogInformation($"Начало выполнения задачи в {DateTime.Now:HH:mm:ss}");
                 await _asyncAction();
-                _logger?.LogInformation($"Задача успешно выполнена в {DateTime.Now:HH:mm:ss}");
+                //_logger?.LogInformation($"Задача успешно выполнена в {DateTime.Now:HH:mm:ss}");
             }
             catch (Exception ex)
             {
-                _logger?.LogError(ex, $"Ошибка при выполнении задачи в {DateTime.Now:HH:mm:ss}");
+                _logger?.LogError(ex, $"Ошибка при выполнении задачи в {DateTime.UtcNow/*:HH:mm:ss*/}");
             }
             finally
             {
