@@ -15,7 +15,8 @@ namespace HourlyScheduler
         private readonly ILogger? _logger;
         private readonly SemaphoreSlim _executionGate = new(1, 1);
         private CancellationToken _cancellationToken;
-        private readonly TimeSpan period = TimeSpan.FromHours(1); //TimeSpan.FromMinutes(0.5); //
+        private readonly TimeSpan period = TimeSpan.FromHours(1); //TimeSpan.FromMinutes(2); // Временно для тестирования
+        
         public RobustAsyncHourlyScheduler(Func<Task> asyncAction, ILogger? logger = null)
         {
             _asyncAction = asyncAction;
@@ -39,7 +40,7 @@ namespace HourlyScheduler
             // Вычисляем время до следующего часа
             var now = DateTime.Now;
             var nextHour = now.Date.AddHours(now.Hour + 1);
-            var delay = nextHour - now;  //TimeSpan.FromMinutes(1);
+            var delay = nextHour - now;
             //_logger?.LogInformation($"Следующее выполнение через {delay.TotalMinutes:F0} минут");
             _timer = new Timer(ExecuteTask, null, delay, period);
 
